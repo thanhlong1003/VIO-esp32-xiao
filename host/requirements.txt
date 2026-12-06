@@ -1,0 +1,4 @@
+# Laptop-side tools: viewer.py (numpy, opencv) and mavlink_crosscheck.py (pymavlink).
+numpy
+opencv-python
+pymavlink

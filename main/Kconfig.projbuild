@@ -1,0 +1,174 @@
+menu "XIAO VO"
+
+    choice VO_BOARD
+        prompt "Camera board"
+        default VO_BOARD_XIAO_S3_SENSE
+        help
+            Sets the camera pins. Only the XIAO ESP32-S3 Sense has been tested on hardware.
+
+        config VO_BOARD_XIAO_S3_SENSE
+            bool "Seeed XIAO ESP32-S3 Sense"
+        config VO_BOARD_ESP32S3_EYE
+            bool "ESP32-S3-EYE / Freenove ESP32-S3-WROOM CAM (same pins)"
+        config VO_BOARD_CUSTOM
+            bool "Custom pins"
+    endchoice
+
+    menu "Custom camera pins"
+        depends on VO_BOARD_CUSTOM
+        config VO_CAM_PIN_PWDN
+            int "PWDN (-1 = none)"
+            default -1
+        config VO_CAM_PIN_RESET
+            int "RESET (-1 = none)"
+            default -1
+        config VO_CAM_PIN_XCLK
+            int "XCLK"
+            default 10
+        config VO_CAM_PIN_SIOD
+            int "SIOD (SCCB SDA)"
+            default 40
+        config VO_CAM_PIN_SIOC
+            int "SIOC (SCCB SCL)"
+            default 39
+        config VO_CAM_PIN_D7
+            int "D7 (Y9)"
+            default 48
+        config VO_CAM_PIN_D6
+            int "D6 (Y8)"
+            default 11
+        config VO_CAM_PIN_D5
+            int "D5 (Y7)"
+            default 12
+        config VO_CAM_PIN_D4
+            int "D4 (Y6)"
+            default 14
+        config VO_CAM_PIN_D3
+            int "D3 (Y5)"
+            default 16
+        config VO_CAM_PIN_D2
+            int "D2 (Y4)"
+            default 18
+        config VO_CAM_PIN_D1
+            int "D1 (Y3)"
+            default 17
+        config VO_CAM_PIN_D0
+            int "D0 (Y2)"
+            default 15
+        config VO_CAM_PIN_VSYNC
+            int "VSYNC"
+            default 38
+        config VO_CAM_PIN_HREF
+            int "HREF"
+            default 47
+        config VO_CAM_PIN_PCLK
+            int "PCLK"
+            default 13
+    endmenu
+
+    menu "Camera mounting"
+        config VO_CAMERA_TILT_DEG
+            int "Camera tilt below the body horizontal (deg, 90 = straight down)"
+            range 30 90
+            default 90
+            help
+                90 (straight down) is the most accurate. 30-60 works but sees less floor per pixel.
+                Looking straight ahead (0) does not work: the VO tracks the floor.
+
+        choice VO_CAMERA_ROTATION
+            prompt "Camera rotation about its lens axis"
+            default VO_CAMERA_ROTATION_0
+            help
+                Where the top edge of the image points, for a camera looking down, seen from
+                above the drone. Check it with the viewer: push the drone forward and the floor
+                should move down the image when this is right (0 = top towards the front).
+
+            config VO_CAMERA_ROTATION_0
+                bool "Image top towards the front"
+            config VO_CAMERA_ROTATION_90
+                bool "Image top towards the right"
+            config VO_CAMERA_ROTATION_180
+                bool "Image top towards the back"
+            config VO_CAMERA_ROTATION_270
+                bool "Image top towards the left"
+        endchoice
+
+        config VO_CAMERA_ROTATION_DEG
+            int
+            default 90 if VO_CAMERA_ROTATION_90
+            default 180 if VO_CAMERA_ROTATION_180
+            default 270 if VO_CAMERA_ROTATION_270
+            default 0
+
+        config VO_CAMERA_FOV_DIAG_DEG
+            int "Lens diagonal field of view (deg) until a calibration exists"
+            range 40 170
+            default 66
+
+        config VO_CAMERA_FISHEYE
+            bool "Wide fisheye lens (equidistant model) instead of pinhole"
+            default n
+
+        config VO_DEFAULT_HEIGHT_CM
+            int "Camera height above the floor used without a rangefinder (cm)"
+            default 100
+            help
+                Only used until the flight controller sends DISTANCE_SENSOR. Distances scale with
+                this value, so for a bench test hold the board at exactly this height.
+    endmenu
+
+    menu "Flight controller link"
+        config VO_UART_TX_GPIO
+            int "UART TX to flight controller RX (XIAO D6 = GPIO43)"
+            default 43
+            help
+                On boards with a USB-UART chip on GPIO43/44 (Freenove), choose two free GPIOs.
+
+        config VO_UART_RX_GPIO
+            int "UART RX from flight controller TX (XIAO D7 = GPIO44)"
+            default 44
+
+        config VO_UART_BAUD
+            int "Flight controller UART baud rate (must match SERIALx_BAUD)"
+            default 921600
+
+        config VO_MAV_SYSID
+            int "MAVLink system id (same as the vehicle)"
+            default 1
+
+        config VO_MAV_COMPID
+            int "MAVLink component id (197 = MAV_COMP_ID_VISUAL_INERTIAL_ODOMETRY)"
+            default 197
+    endmenu
+
+    menu "Debug Wi-Fi"
+        config VO_WIFI_DEBUG
+            bool "Start a Wi-Fi access point for the viewer and the UDP CSV stream"
+            default y
+            help
+                Turn off on the drone if the 2.4 GHz access point disturbs the RC or video link.
+                The viewer still works over the USB cable.
+
+        config VO_WIFI_SSID
+            string "Debug access point SSID"
+            depends on VO_WIFI_DEBUG
+            default "XIAO-VO"
+
+        config VO_WIFI_PASSWORD
+            string "Debug access point password (8+ characters, empty = open)"
+            depends on VO_WIFI_DEBUG
+            default "xiaovo1234"
+
+        config VO_WIFI_CHANNEL
+            int "Debug access point channel"
+            depends on VO_WIFI_DEBUG
+            range 1 13
+            default 6
+
+        config VO_UDP_PORT
+            int "Debug CSV UDP broadcast port"
+            depends on VO_WIFI_DEBUG
+            default 14600
+    endmenu
+
+endmenu

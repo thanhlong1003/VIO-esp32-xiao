@@ -1,0 +1,7 @@
+if(ESP_PLATFORM)
+    idf_component_register(SRCS src/mavlink_lite.cpp INCLUDE_DIRS include)
+else()
+    add_library(mavlink_lite STATIC src/mavlink_lite.cpp)
+    target_include_directories(mavlink_lite PUBLIC include)
+    target_compile_features(mavlink_lite PUBLIC cxx_std_17)
+endif()

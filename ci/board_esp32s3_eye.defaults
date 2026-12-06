@@ -1,0 +1,2 @@
+# CI build for the ESP32-S3-EYE / Freenove pin map (appended to sdkconfig.defaults).
+CONFIG_VO_BOARD_ESP32S3_EYE=y
