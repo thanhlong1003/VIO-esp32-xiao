@@ -42,6 +42,34 @@ Per frame:
 Code: `components/planar_vo/src/planar_vo.cpp`. The library has no ESP-IDF dependency and is
 built and tested on the laptop too.
 
+## Fusing roll, pitch and yaw from the FC
+
+The VO estimates only x, y and heading from the image. Roll and pitch come from the flight
+controller, and the FC's yaw is fused with the image heading. The board asks the FC for `ATTITUDE`
+at 50 Hz and uses the newest sample at each frame. A sample older than 100 ms counts as missing.
+The board takes `ATTITUDE` from any MAVLink sender on the UART, so a separate IMU board that sends
+`ATTITUDE` also works.
+
+| | How it is used | Without it |
+|---|---|---|
+| **Roll, pitch** | Rotate each camera ray before it is intersected with the floor. This removes the image shift a tilt causes, so only real motion is left. The rangefinder reading is also corrected to vertical height (`d · cos roll · cos pitch`) | Assumed level. Each degree of tilt reads as ~1.7 cm of motion per metre of height. Fine on a bench, not for flight |
+| **Yaw** | (1) The prediction for each frame uses the FC's heading change since the keyframe. (2) A prior in the Gauss-Newton step pulls the image heading towards it (`yawPriorRelWeight`). (3) If image and FC disagree by more than `maxYawDisagreementDeg` (8°), the FC wins and only x, y are re-aligned. (4) The recovery search does not need to try other headings. (5) The NED frame of `VISION_POSITION_ESTIMATE` is aligned to the FC's yaw at start | Heading from the image only. The recovery search also tries ±8°. Output is in a frame aligned with the board's own start heading |
+
+The yaw prior uses the FC's yaw **change** relative to each keyframe, not its absolute value. A
+compass with a fixed indoor offset therefore does no harm. A compass that swings while the drone
+moves (near steel, or motor currents) does. If the VO heading drifts with the compass, lower
+`yawPriorRelWeight` or set it to 0 so the image heading is used alone. Roll and pitch come from
+the FC's gyro and accelerometer and need no tuning.
+
+Why roll and pitch are not estimated from the image: with a narrow down-looking lens, a small tilt
+and a small sideways move shift the image almost identically. Trying to estimate them did not help
+at any setting, so the FC (or an IMU) has to provide them. Making the VO a full VIO, with the IMU
+inside the estimator, would need IMU data at a much higher rate than 50 Hz and time-stamped with
+the frames. It is a possible next step, but not needed while the FC's attitude is good.
+
+Code: `PlanarVo::process()` and `PlanarVo::track()` in `components/planar_vo/src/planar_vo.cpp`.
+The firmware side, `mavlinkRxTask()` and `voTask()`, is in `main/main.cpp`.
+
 ## What limits accuracy
 
 **Height.** The VO turns pixel motion into metres by multiplying by the height. A height off by x %
@@ -51,7 +79,7 @@ different heights are chained with different scales, and this drifts. Use the ra
 **Tilt without attitude.** A narrow, down-looking camera cannot tell "tilted by 1°" from "moved
 sideways by h·tan 1°". Without FC attitude, each degree of tilt reads as about 1.7 cm of motion per
 metre of height. Estimating roll/pitch from the image was tried and did not help, so the FC's
-attitude is required for flight.
+attitude is required for flight (see [Fusing roll, pitch and yaw](#fusing-roll-pitch-and-yaw-from-the-fc)).
 
 **Speed and blur.** The coarse-to-fine alignment converges if the floor moves less than about
 12 pixels (of 160) between frames: about 1.2 m/s per metre of height at ~15 fps. Motion blur at low light hits earlier.

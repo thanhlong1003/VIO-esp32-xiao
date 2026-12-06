@@ -13,7 +13,8 @@ hold position and fly GUIDED / LOITER indoors without GPS or optical flow.
 
 The method is SVO-style sparse direct alignment of 4x4 patches. Because the floor is a known plane,
 the 3D points come from the rangefinder height and the FC attitude, with no depth filter. Per frame
-it solves for x, y and heading. It keeps a small map of keyframes, and coming back to a place pulls
+it solves for x, y and heading. The FC's roll and pitch remove tilt from the image, and its yaw
+is fused with the image heading as a prior. It keeps a small map of keyframes, and coming back to a place pulls
 the drift back out. It uses float math only and takes about 17-30 ms per frame on the ESP32-S3.
 [docs/design.md](docs/design.md) explains how it works.
 

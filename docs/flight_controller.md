@@ -14,6 +14,8 @@ The board talks MAVLink 2 to the FC over one UART (921600 baud by default). Wiri
 | board → FC | `VISION_POSITION_ESTIMATE` | every VO frame (~15-25 Hz) | The position estimate |
 | board → FC | `HEARTBEAT` (`MAV_TYPE_ONBOARD_CONTROLLER`, component 197) | 1 Hz | |
 
+How roll, pitch and yaw are fused: [design.md](design.md#fusing-roll-pitch-and-yaw-from-the-fc).
+
 `VISION_POSITION_ESTIMATE` details:
 
 - **Frame**: local NED. The axes are aligned with the FC's yaw at the moment the VO first got
